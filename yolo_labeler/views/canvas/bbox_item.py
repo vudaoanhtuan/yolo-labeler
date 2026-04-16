@@ -60,15 +60,16 @@ class BBoxItem(QGraphicsRectItem):
         option: QStyleOptionGraphicsItem,
         widget: QWidget | None = None,
     ) -> None:
-        # Draw fill
-        painter.setBrush(self.brush())
-
-        # Adjust pen for selection state
+        # Draw fill and border according to selection state
+        fillColor = QColor(self.color)
         if self.isSelected():
+            fillColor.setAlpha(38)  # ~15%
             pen = QPen(self.color, 3, Qt.PenStyle.DashLine)
         else:
+            fillColor.setAlpha(12)  # ~5% (decreased opacity)
             pen = QPen(self.color, 2)
 
+        painter.setBrush(QBrush(fillColor))
         painter.setPen(pen)
         painter.drawRect(self.rect())
 

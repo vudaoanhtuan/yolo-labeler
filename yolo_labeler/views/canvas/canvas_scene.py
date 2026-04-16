@@ -94,6 +94,11 @@ class CanvasScene(QGraphicsScene):
         self.clearSelection()
         if 0 <= index < len(self._bbox_items):
             self._bbox_items[index].setSelected(True)
+            
+    def deselect_all(self) -> None:
+        """Clear selection and notify."""
+        self.clearSelection()
+        self.bbox_selected_signal.emit(-1)
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._draw_mode and event.button() == Qt.MouseButton.LeftButton:
@@ -108,10 +113,11 @@ class CanvasScene(QGraphicsScene):
         super().mousePressEvent(event)
 
         # Emit selection signal
-        for item in self._bbox_items:
-            if item.isSelected():
-                self.bbox_selected_signal.emit(item.index)
-                return
+        index = self.selected_bbox_index()
+        if index is not None:
+            self.bbox_selected_signal.emit(index)
+        else:
+            self.bbox_selected_signal.emit(-1)
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._drawing and self._draw_start and self._rubber_band:

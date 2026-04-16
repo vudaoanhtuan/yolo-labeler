@@ -47,6 +47,7 @@ class AnnotationController(QObject):
     def enter_draw_mode(self) -> None:
         """Enter bbox drawing mode (hotkey A)."""
         if self._annotation_mode and self._current_image:
+            self._scene.deselect_all()
             self._scene.set_draw_mode(True)
             self.draw_mode_changed.emit(True)
 

@@ -20,9 +20,11 @@ class ObjectListPanel(QWidget):
     object_selected = pyqtSignal(int)         # bbox index
     delete_requested = pyqtSignal(int)        # bbox index
     change_class_requested = pyqtSignal(int)  # bbox index
+    add_requested = pyqtSignal()              # no args
 
     def __init__(self) -> None:
         super().__init__()
+        self._num_classes = 0
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
@@ -34,15 +36,21 @@ class ObjectListPanel(QWidget):
         layout.addWidget(self._list)
 
         btn_layout = QHBoxLayout()
-        self._change_class_btn = QPushButton("Change Class")
-        self._change_class_btn.clicked.connect(self._on_change_class)
-        self._change_class_btn.setEnabled(False)
-        btn_layout.addWidget(self._change_class_btn)
-
+        
+        self._add_btn = QPushButton("Add")
+        self._add_btn.clicked.connect(self.add_requested.emit)
+        self._add_btn.setEnabled(False)
+        btn_layout.addWidget(self._add_btn)
+        
         self._delete_btn = QPushButton("Delete")
         self._delete_btn.clicked.connect(self._on_delete)
         self._delete_btn.setEnabled(False)
         btn_layout.addWidget(self._delete_btn)
+
+        self._change_class_btn = QPushButton("Change Class")
+        self._change_class_btn.clicked.connect(self._on_change_class)
+        self._change_class_btn.setEnabled(False)
+        btn_layout.addWidget(self._change_class_btn)
 
         layout.addLayout(btn_layout)
 
@@ -50,6 +58,7 @@ class ObjectListPanel(QWidget):
 
     def set_bboxes(self, bboxes: list[BoundingBox], class_names: list[str]) -> None:
         """Populate the list with bounding boxes."""
+        self._num_classes = len(class_names)
         self._list.blockSignals(True)
         self._list.clear()
         for bbox in bboxes:
@@ -81,7 +90,8 @@ class ObjectListPanel(QWidget):
 
     def _update_buttons(self) -> None:
         has_selection = self._list.currentRow() >= 0
-        self._change_class_btn.setEnabled(self._editing_enabled and has_selection)
+        self._add_btn.setEnabled(self._editing_enabled)
+        self._change_class_btn.setEnabled(self._editing_enabled and has_selection and self._num_classes > 1)
         self._delete_btn.setEnabled(self._editing_enabled and has_selection)
 
     def _on_delete(self) -> None:

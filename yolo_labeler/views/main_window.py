@@ -97,6 +97,7 @@ class MainWindow(QMainWindow):
         self._object_list.object_selected.connect(self._scene.select_bbox)
 
         # Object list actions
+        self._object_list.add_requested.connect(self._annotation.enter_draw_mode)
         self._object_list.delete_requested.connect(self._on_delete_bbox)
         self._object_list.change_class_requested.connect(self._annotation.change_class)
 

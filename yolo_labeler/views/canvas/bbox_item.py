@@ -138,6 +138,7 @@ class BBoxItem(QGraphicsRectItem):
 
     def hoverMoveEvent(self, event: QGraphicsSceneHoverEvent) -> None:
         if not self.flags() & QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable:
+            self.unsetCursor()
             super().hoverMoveEvent(event)
             return
 
@@ -156,7 +157,7 @@ class BBoxItem(QGraphicsRectItem):
         super().hoverMoveEvent(event)
 
     def hoverLeaveEvent(self, event: QGraphicsSceneHoverEvent) -> None:
-        self.setCursor(Qt.CursorShape.ArrowCursor)
+        self.unsetCursor()
         super().hoverLeaveEvent(event)
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:

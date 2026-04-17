@@ -30,7 +30,7 @@ class ToolBar(QToolBar):
         self.addWidget(self._open_btn)
 
         self._reload_btn = QPushButton("Reload")
-        self._reload_btn.setToolTip("Reload label data from disk")
+        self._reload_btn.setToolTip("Reload label data from disk (Ctrl+R)")
         self._reload_btn.clicked.connect(self.reload_requested)
         self.addWidget(self._reload_btn)
 
@@ -48,7 +48,7 @@ class ToolBar(QToolBar):
 
         # Zoom controls
         self._zoom_in_btn = QPushButton("Zoom In")
-        self._zoom_in_btn.setToolTip("Zoom In (Ctrl++)")
+        self._zoom_in_btn.setToolTip("Zoom In (Ctrl+=)")
         self._zoom_in_btn.clicked.connect(self.zoom_in_requested)
         self.addWidget(self._zoom_in_btn)
 
@@ -58,7 +58,7 @@ class ToolBar(QToolBar):
         self.addWidget(self._zoom_out_btn)
 
         self._fit_btn = QPushButton("Fit")
-        self._fit_btn.setToolTip("Fit image to window")
+        self._fit_btn.setToolTip("Fit image to window (Ctrl+0)")
         self._fit_btn.clicked.connect(self.fit_requested)
         self.addWidget(self._fit_btn)
 
@@ -67,13 +67,13 @@ class ToolBar(QToolBar):
         # Image navigation
         self._prev_btn = QPushButton("<")
         self._prev_btn.setFixedWidth(30)
-        self._prev_btn.setToolTip("Previous image (Left arrow)")
+        self._prev_btn.setToolTip("Previous image (A / Left arrow)")
         self._prev_btn.clicked.connect(self.prev_image)
         self.addWidget(self._prev_btn)
 
         self._next_btn = QPushButton(">")
         self._next_btn.setFixedWidth(30)
-        self._next_btn.setToolTip("Next image (Right arrow)")
+        self._next_btn.setToolTip("Next image (D / Right arrow)")
         self._next_btn.clicked.connect(self.next_image)
         self.addWidget(self._next_btn)
 

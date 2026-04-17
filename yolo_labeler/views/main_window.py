@@ -119,30 +119,28 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence(Qt.Key.Key_M), self).activated.connect(
             self._toolbar._mode_btn.toggle
         )
-        QShortcut(QKeySequence.StandardKey.ZoomIn, self).activated.connect(
-            self._canvas_view.zoom_in
-        )
-        QShortcut(QKeySequence.StandardKey.ZoomOut, self).activated.connect(
-            self._canvas_view.zoom_out
-        )
-        QShortcut(QKeySequence(Qt.Key.Key_Left), self).activated.connect(
-            self._nav.go_prev
-        )
-        QShortcut(QKeySequence(Qt.Key.Key_Right), self).activated.connect(
-            self._nav.go_next
-        )
-        QShortcut(QKeySequence(Qt.Key.Key_A), self).activated.connect(
-            self._annotation.enter_draw_mode
-        )
-        QShortcut(QKeySequence(Qt.Key.Key_Escape), self).activated.connect(
-            self._annotation.exit_draw_mode
-        )
-        QShortcut(QKeySequence(Qt.Key.Key_Delete), self).activated.connect(
-            self._annotation.delete_selected
-        )
-        QShortcut(QKeySequence(Qt.Key.Key_Backspace), self).activated.connect(
-            self._annotation.delete_selected
-        )
+
+        # Zoom
+        for seq in (QKeySequence.StandardKey.ZoomIn, QKeySequence("Ctrl+="), QKeySequence("Ctrl++")):
+            QShortcut(seq, self).activated.connect(self._canvas_view.zoom_in)
+        for seq in (QKeySequence.StandardKey.ZoomOut, QKeySequence("Ctrl+-"), QKeySequence("Ctrl+_")):
+            QShortcut(seq, self).activated.connect(self._canvas_view.zoom_out)
+        QShortcut(QKeySequence("Ctrl+0"), self).activated.connect(self._canvas_view.fit_to_scene)
+
+        # Navigation
+        QShortcut(QKeySequence(Qt.Key.Key_Left), self).activated.connect(self._nav.go_prev)
+        QShortcut(QKeySequence(Qt.Key.Key_Right), self).activated.connect(self._nav.go_next)
+        QShortcut(QKeySequence(Qt.Key.Key_A), self).activated.connect(self._nav.go_prev)
+        QShortcut(QKeySequence(Qt.Key.Key_D), self).activated.connect(self._nav.go_next)
+
+        # Annotation
+        QShortcut(QKeySequence(Qt.Key.Key_W), self).activated.connect(self._annotation.enter_draw_mode)
+        QShortcut(QKeySequence(Qt.Key.Key_Escape), self).activated.connect(self._annotation.exit_draw_mode)
+        for key in (Qt.Key.Key_X, Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
+            QShortcut(QKeySequence(key), self).activated.connect(self._annotation.delete_selected)
+
+        # Reload
+        QShortcut(QKeySequence("Ctrl+R"), self).activated.connect(self._on_reload)
 
     # --- Slots ---
 

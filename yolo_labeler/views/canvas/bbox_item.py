@@ -2,8 +2,6 @@ from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import (
     QGraphicsRectItem,
-    QGraphicsSceneHoverEvent,
-    QGraphicsSceneMouseEvent,
     QStyleOptionGraphicsItem,
     QWidget,
 )
@@ -32,33 +30,16 @@ class BBoxItem(QGraphicsRectItem):
         self.index = index
 
         self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable, False)
-        self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable, False)
-        self.setAcceptHoverEvents(True)
-        self._resize_mode: str | None = None
-        self.on_moved_callback = None
+        self.setAcceptHoverEvents(False)
+        self.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
 
-        # Fill with semi-transparent color
         fill = QColor(color)
-        fill.setAlpha(38)  # ~15%
+        fill.setAlpha(38)
         self.setBrush(QBrush(fill))
-
-        # Border
         self.setPen(QPen(color, 2))
 
     def set_editable(self, editable: bool) -> None:
-        """Enable or disable selection and movement."""
         self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable, editable)
-        self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable, editable)
-        if editable:
-            self.setFlag(
-                QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges, True
-            )
-        self.setAcceptHoverEvents(editable)
-        self.setAcceptedMouseButtons(
-            Qt.MouseButton.LeftButton if editable else Qt.MouseButton.NoButton
-        )
-        if not editable:
-            self.unsetCursor()
 
     def paint(
         self,
@@ -66,20 +47,18 @@ class BBoxItem(QGraphicsRectItem):
         option: QStyleOptionGraphicsItem,
         widget: QWidget | None = None,
     ) -> None:
-        # Draw fill and border according to selection state
         fillColor = QColor(self.color)
         if self.isSelected():
-            fillColor.setAlpha(38)  # ~15%
+            fillColor.setAlpha(38)
             pen = QPen(self.color, 3, Qt.PenStyle.DashLine)
         else:
-            fillColor.setAlpha(12)  # ~5% (decreased opacity)
+            fillColor.setAlpha(12)
             pen = QPen(self.color, 2)
 
         painter.setBrush(QBrush(fillColor))
         painter.setPen(pen)
         painter.drawRect(self.rect())
 
-        # Draw class label above top-left corner
         label = self.class_name
         font = QFont("Sans", 10)
         font.setBold(True)
@@ -96,12 +75,10 @@ class BBoxItem(QGraphicsRectItem):
             text_height,
         )
 
-        # Background behind label
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(self.color))
         painter.drawRect(label_rect)
 
-        # Label text in white
         painter.setPen(QPen(QColor(255, 255, 255)))
         painter.drawText(label_rect, Qt.AlignmentFlag.AlignCenter, label)
 
@@ -141,90 +118,3 @@ class BBoxItem(QGraphicsRectItem):
         if right:
             return "right"
         return None
-
-    def hoverMoveEvent(self, event: QGraphicsSceneHoverEvent) -> None:
-        if not self.flags() & QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable:
-            self.unsetCursor()
-            super().hoverMoveEvent(event)
-            return
-
-        mode = self._get_resize_mode(event.pos())
-        if mode in ("top_left", "bottom_right"):
-            self.setCursor(Qt.CursorShape.SizeFDiagCursor)
-        elif mode in ("top_right", "bottom_left"):
-            self.setCursor(Qt.CursorShape.SizeBDiagCursor)
-        elif mode in ("left", "right"):
-            self.setCursor(Qt.CursorShape.SizeHorCursor)
-        elif mode in ("top", "bottom"):
-            self.setCursor(Qt.CursorShape.SizeVerCursor)
-        else:
-            self.setCursor(Qt.CursorShape.SizeAllCursor)
-
-        super().hoverMoveEvent(event)
-
-    def hoverLeaveEvent(self, event: QGraphicsSceneHoverEvent) -> None:
-        self.unsetCursor()
-        super().hoverLeaveEvent(event)
-
-    def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton and (self.flags() & QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable):
-            mode = self._get_resize_mode(event.pos())
-            if mode:
-                self._resize_mode = mode
-                self._start_rect = self.rect()
-                self._start_pos_scene = event.scenePos()
-                event.accept()
-                return
-
-        self._resize_mode = None
-        self._start_pos = self.pos()
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        if self._resize_mode:
-            diff = event.scenePos() - self._start_pos_scene
-            dx, dy = diff.x(), diff.y()
-
-            rect = QRectF(self._start_rect)
-            if "left" in self._resize_mode:
-                rect.setLeft(rect.left() + dx)
-            elif "right" in self._resize_mode:
-                rect.setRight(rect.right() + dx)
-
-            if "top" in self._resize_mode:
-                rect.setTop(rect.top() + dy)
-            elif "bottom" in self._resize_mode:
-                rect.setBottom(rect.bottom() + dy)
-
-            # Enforce minimum size
-            if rect.width() < 5:
-                if "left" in self._resize_mode:
-                    rect.setLeft(rect.right() - 5)
-                else:
-                    rect.setRight(rect.left() + 5)
-
-            if rect.height() < 5:
-                if "top" in self._resize_mode:
-                    rect.setTop(rect.bottom() - 5)
-                else:
-                    rect.setBottom(rect.top() + 5)
-
-            self.setRect(rect)
-            return
-
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        if self._resize_mode:
-            self._resize_mode = None
-            self.sync_bbox_from_pos()
-            if getattr(self, "on_moved_callback", None):
-                self.on_moved_callback(self.index)
-            event.accept()
-            return
-
-        super().mouseReleaseEvent(event)
-        if hasattr(self, "_start_pos") and self.pos() != self._start_pos:
-            self.sync_bbox_from_pos()
-            if getattr(self, "on_moved_callback", None):
-                self.on_moved_callback(self.index)

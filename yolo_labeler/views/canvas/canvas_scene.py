@@ -13,13 +13,25 @@ from yolo_labeler.services import color_registry
 from yolo_labeler.views.canvas.bbox_item import BBoxItem
 
 
+def _cursor_for_resize_mode(mode: str) -> Qt.CursorShape:
+    if mode in ("top_left", "bottom_right"):
+        return Qt.CursorShape.SizeFDiagCursor
+    if mode in ("top_right", "bottom_left"):
+        return Qt.CursorShape.SizeBDiagCursor
+    if mode in ("left", "right"):
+        return Qt.CursorShape.SizeHorCursor
+    if mode in ("top", "bottom"):
+        return Qt.CursorShape.SizeVerCursor
+    return Qt.CursorShape.SizeAllCursor
+
+
 class CanvasScene(QGraphicsScene):
     """Scene holding the image and bounding box items."""
 
     bbox_drawn = pyqtSignal(QRectF)
-    bbox_selected_signal = pyqtSignal(int)  # index of selected bbox
-    bbox_double_clicked = pyqtSignal(int)   # index of double-clicked bbox
-    bbox_moved_signal = pyqtSignal()        # emitted when a bbox is moved
+    bbox_selected_signal = pyqtSignal(int)
+    bbox_double_clicked = pyqtSignal(int)
+    bbox_moved_signal = pyqtSignal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -31,12 +43,17 @@ class CanvasScene(QGraphicsScene):
         self._rubber_band: QGraphicsRectItem | None = None
         self._class_names: list[str] = ["object"]
 
+        self._interaction_item: BBoxItem | None = None
+        self._interaction_mode: str | None = None
+        self._interaction_start_scene: QPointF | None = None
+        self._interaction_start_rect: QRectF | None = None
+        self._interaction_start_pos: QPointF | None = None
+
     @property
     def bbox_items(self) -> list[BBoxItem]:
         return self._bbox_items
 
     def set_image(self, image_item: ImageItem, pixmap: QPixmap, class_names: list[str]) -> None:
-        """Display an image and its bounding boxes."""
         self.clear()
         self._bbox_items.clear()
         self._class_names = class_names
@@ -50,48 +67,39 @@ class CanvasScene(QGraphicsScene):
             color = color_registry.get_color(bbox.class_index)
             class_name = class_names[bbox.class_index] if bbox.class_index < len(class_names) else str(bbox.class_index)
             item = BBoxItem(bbox, color, class_name, i)
-            item.on_moved_callback = self._on_bbox_moved
             self.addItem(item)
             self._bbox_items.append(item)
 
     def set_draw_mode(self, enabled: bool) -> None:
-        """Enable or disable bbox drawing mode."""
         self._draw_mode = enabled
 
     def set_editable(self, editable: bool) -> None:
-        """Enable or disable editing on all bbox items."""
         for item in self._bbox_items:
             item.set_editable(editable)
 
     def add_bbox_item(self, bbox: BoundingBox) -> BBoxItem:
-        """Add a new bbox item to the scene."""
         index = len(self._bbox_items)
         color = color_registry.get_color(bbox.class_index)
         class_name = self._class_names[bbox.class_index] if bbox.class_index < len(self._class_names) else str(bbox.class_index)
         item = BBoxItem(bbox, color, class_name, index)
-        item.on_moved_callback = self._on_bbox_moved
         self.addItem(item)
         self._bbox_items.append(item)
         return item
 
     def remove_bbox_item(self, index: int) -> None:
-        """Remove a bbox item by index."""
         if 0 <= index < len(self._bbox_items):
             item = self._bbox_items.pop(index)
             self.removeItem(item)
-            # Re-index remaining items
             for i, it in enumerate(self._bbox_items):
                 it.index = i
 
     def selected_bbox_index(self) -> int | None:
-        """Return the index of the currently selected bbox, or None."""
         for item in self._bbox_items:
             if item.isSelected():
                 return item.index
         return None
 
     def select_bbox(self, index: int) -> None:
-        """Programmatically select a bbox by index."""
         self.clearSelection()
         if 0 <= index < len(self._bbox_items):
             self._bbox_items[index].setSelected(True)
@@ -124,9 +132,80 @@ class CanvasScene(QGraphicsScene):
         return True
 
     def deselect_all(self) -> None:
-        """Clear selection and notify."""
         self.clearSelection()
         self.bbox_selected_signal.emit(-1)
+
+    # --- Interaction helpers ---
+
+    def _selectable_items_at(self, scene_pos: QPointF) -> list[BBoxItem]:
+        return [
+            i for i in self.items(scene_pos)
+            if isinstance(i, BBoxItem)
+            and bool(i.flags() & QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable)
+        ]
+
+    def _find_best_item_and_mode(
+        self, scene_pos: QPointF
+    ) -> tuple[BBoxItem | None, str | None]:
+        candidates = self._selectable_items_at(scene_pos)
+        for item in candidates:
+            mode = item._get_resize_mode(item.mapFromScene(scene_pos))
+            if mode:
+                return item, mode
+        if candidates:
+            return candidates[0], None
+        return None, None
+
+    def _update_interaction(self, scene_pos: QPointF) -> None:
+        item = self._interaction_item
+        diff = scene_pos - self._interaction_start_scene
+
+        if self._interaction_mode is None:
+            item.setPos(self._interaction_start_pos + diff)
+        else:
+            mode = self._interaction_mode
+            rect = QRectF(self._interaction_start_rect)
+            dx, dy = diff.x(), diff.y()
+
+            if "left" in mode:
+                rect.setLeft(rect.left() + dx)
+            elif "right" in mode:
+                rect.setRight(rect.right() + dx)
+            if "top" in mode:
+                rect.setTop(rect.top() + dy)
+            elif "bottom" in mode:
+                rect.setBottom(rect.bottom() + dy)
+
+            if rect.width() < 5:
+                if "left" in mode:
+                    rect.setLeft(rect.right() - 5)
+                else:
+                    rect.setRight(rect.left() + 5)
+            if rect.height() < 5:
+                if "top" in mode:
+                    rect.setTop(rect.bottom() - 5)
+                else:
+                    rect.setBottom(rect.top() + 5)
+
+            item.setRect(rect)
+
+    def _update_hover_cursor(self, scene_pos: QPointF) -> None:
+        views = self.views()
+        if not views:
+            return
+        viewport = views[0].viewport()
+        candidates = self._selectable_items_at(scene_pos)
+        for item in candidates:
+            mode = item._get_resize_mode(item.mapFromScene(scene_pos))
+            if mode:
+                viewport.setCursor(_cursor_for_resize_mode(mode))
+                return
+        if candidates:
+            viewport.setCursor(Qt.CursorShape.SizeAllCursor)
+        else:
+            viewport.unsetCursor()
+
+    # --- Mouse events ---
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._draw_mode and event.button() == Qt.MouseButton.LeftButton:
@@ -138,21 +217,38 @@ class CanvasScene(QGraphicsScene):
             self.addItem(self._rubber_band)
             return
 
-        super().mousePressEvent(event)
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mousePressEvent(event)
+            return
 
-        # Emit selection signal
-        index = self.selected_bbox_index()
-        if index is not None:
-            self.bbox_selected_signal.emit(index)
+        item, mode = self._find_best_item_and_mode(event.scenePos())
+        if item is not None:
+            self.clearSelection()
+            item.setSelected(True)
+            self._interaction_item = item
+            self._interaction_mode = mode
+            self._interaction_start_scene = event.scenePos()
+            if mode is None:
+                self._interaction_start_pos = item.pos()
+            else:
+                self._interaction_start_rect = QRectF(item.rect())
+            self.bbox_selected_signal.emit(item.index)
         else:
+            self.clearSelection()
             self.bbox_selected_signal.emit(-1)
+
+        event.accept()
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._drawing and self._draw_start and self._rubber_band:
             rect = QRectF(self._draw_start, event.scenePos()).normalized()
             self._rubber_band.setRect(rect)
             return
-        super().mouseMoveEvent(event)
+
+        if self._interaction_item is not None:
+            self._update_interaction(event.scenePos())
+        elif not self._draw_mode:
+            self._update_hover_cursor(event.scenePos())
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._drawing and self._rubber_band:
@@ -161,11 +257,20 @@ class CanvasScene(QGraphicsScene):
             self._rubber_band = None
             self._drawing = False
             self._draw_start = None
-
-            # Only emit if rect has meaningful size
             if rect.width() > 5 and rect.height() > 5:
                 self.bbox_drawn.emit(rect)
             return
+
+        if self._interaction_item is not None and event.button() == Qt.MouseButton.LeftButton:
+            self._interaction_item.sync_bbox_from_pos()
+            self._interaction_item = None
+            self._interaction_mode = None
+            self._interaction_start_scene = None
+            self._interaction_start_rect = None
+            self._interaction_start_pos = None
+            self.bbox_moved_signal.emit()
+            return
+
         super().mouseReleaseEvent(event)
 
     def mouseDoubleClickEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -174,7 +279,3 @@ class CanvasScene(QGraphicsScene):
             self.bbox_double_clicked.emit(item.index)
             return
         super().mouseDoubleClickEvent(event)
-
-    def _on_bbox_moved(self, index: int) -> None:
-        """Called when a bbox finished moving."""
-        self.bbox_moved_signal.emit()

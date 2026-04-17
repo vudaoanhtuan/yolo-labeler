@@ -66,7 +66,7 @@ class ObjectListPanel(QWidget):
             px = QPixmap(12, 12)
             px.fill(color)
             name = class_names[bbox.class_index] if bbox.class_index < len(class_names) else str(bbox.class_index)
-            text = f"{name}  [{bbox.x_min}, {bbox.y_min}, {bbox.x_max}, {bbox.y_max}]"
+            text = f"{name}  [{bbox.x_min}, {bbox.y_min}, {bbox.width}, {bbox.height}]"
             item = QListWidgetItem(QIcon(px), text)
             self._list.addItem(item)
         self._list.blockSignals(False)

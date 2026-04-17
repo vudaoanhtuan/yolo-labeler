@@ -22,8 +22,8 @@ class ToolBar(QToolBar):
         super().__init__("Main Toolbar")
         self.setMovable(False)
 
-        # Open Directory
-        self._open_btn = QPushButton("Open Dir")
+        # Open Dataset
+        self._open_btn = QPushButton("Open Dataset")
         self._open_btn.setToolTip("Open dataset directory (Ctrl+O)")
         self._open_btn.clicked.connect(self.open_requested)
         self.addWidget(self._open_btn)

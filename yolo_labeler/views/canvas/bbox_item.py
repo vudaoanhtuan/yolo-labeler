@@ -53,6 +53,12 @@ class BBoxItem(QGraphicsRectItem):
             self.setFlag(
                 QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges, True
             )
+        self.setAcceptHoverEvents(editable)
+        self.setAcceptedMouseButtons(
+            Qt.MouseButton.LeftButton if editable else Qt.MouseButton.NoButton
+        )
+        if not editable:
+            self.unsetCursor()
 
     def paint(
         self,

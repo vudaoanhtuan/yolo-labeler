@@ -18,6 +18,7 @@ class CanvasView(QGraphicsView):
         super().__init__(scene)
         self._zoom_level = 1.0
         self._is_fitted = True
+        self._draw_mode = False
 
         self.setRenderHints(
             QPainter.RenderHint.Antialiasing
@@ -72,17 +73,20 @@ class CanvasView(QGraphicsView):
 
     def set_draw_mode(self, enabled: bool) -> None:
         """Switch between draw mode (crosshair) and pan mode (hand)."""
+        self._draw_mode = enabled
         if enabled:
             self.setDragMode(QGraphicsView.DragMode.NoDrag)
-            self.setCursor(Qt.CursorShape.CrossCursor)
+            self.viewport().setCursor(Qt.CursorShape.CrossCursor)
         else:
             self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
-            self.unsetCursor()
+            self.viewport().unsetCursor()
 
     def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
         scene_pos = self.mapToScene(event.pos())
         self.mouse_scene_pos.emit(scene_pos)
         super().mouseMoveEvent(event)
+        if self._draw_mode:
+            self.viewport().setCursor(Qt.CursorShape.CrossCursor)
 
     def resizeEvent(self, event) -> None:  # type: ignore[override]
         """Re-fit image when the view is resized."""

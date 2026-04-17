@@ -2,6 +2,7 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QKeySequence, QPixmap, QShortcut
 from PyQt6.QtWidgets import (
     QFileDialog,
+    QLabel,
     QMainWindow,
     QSplitter,
     QVBoxLayout,
@@ -60,10 +61,16 @@ class MainWindow(QMainWindow):
         layout.setSpacing(0)
         layout.addWidget(main_splitter)
 
-        self._image_counter = ""
-
-        # Status bar
-        self.statusBar().showMessage("Edit Mode  |  (—, —)")
+        # Status bar — three fixed-width permanent labels
+        self._status_mode = QLabel("Edit Mode")
+        self._status_mode.setFixedWidth(80)
+        self._status_coords = QLabel("(—, —)")
+        self._status_coords.setFixedWidth(110)
+        self._status_counter = QLabel("")
+        self._status_counter.setFixedWidth(80)
+        for lbl in (self._status_mode, self._status_coords, self._status_counter):
+            lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.statusBar().addPermanentWidget(lbl)
 
         # --- Wire everything ---
         self._wire_signals()
@@ -173,7 +180,7 @@ class MainWindow(QMainWindow):
 
         self._canvas_view.fit_to_scene()
         total = len(self._nav.dataset.images) if self._nav.dataset else 0
-        self._image_counter = f"{self._nav.image_index + 1}/{total}"
+        self._status_counter.setText(f"{self._nav.image_index + 1} / {total}")
 
         self._update_status_mode()
 
@@ -191,11 +198,9 @@ class MainWindow(QMainWindow):
         if w > 0 and h > 0:
             x = max(0, min(w - 1, int(scene_pos.x())))
             y = max(0, min(h - 1, int(scene_pos.y())))
-            mode = "Edit" if self._toolbar.current_mode() == "edit" else "View"
-            counter = f"  |  {self._image_counter}" if self._image_counter else ""
-            self.statusBar().showMessage(f"{mode} Mode  |  ({x}, {y}){counter}")
+            self._status_coords.setText(f"({x}, {y})")
         else:
-            self._update_status_mode()
+            self._status_coords.setText("(—, —)")
 
     def _on_delete_bbox(self, index: int) -> None:
         self._scene.select_bbox(index)
@@ -208,5 +213,5 @@ class MainWindow(QMainWindow):
 
     def _update_status_mode(self) -> None:
         mode = "Edit" if self._toolbar.current_mode() == "edit" else "View"
-        counter = f"  |  {self._image_counter}" if self._image_counter else ""
-        self.statusBar().showMessage(f"{mode} Mode  |  (—, —){counter}")
+        self._status_mode.setText(f"{mode} Mode")
+        self._status_coords.setText("(—, —)")

@@ -71,9 +71,6 @@ class ToolBar(QToolBar):
         self._prev_btn.clicked.connect(self.prev_image)
         self.addWidget(self._prev_btn)
 
-        self._image_label = QLabel("  No image  ")
-        self.addWidget(self._image_label)
-
         self._next_btn = QPushButton(">")
         self._next_btn.setFixedWidth(30)
         self._next_btn.setToolTip("Next image (Right arrow)")
@@ -84,9 +81,6 @@ class ToolBar(QToolBar):
         spacer = QLabel()
         spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.addWidget(spacer)
-
-    def set_image_label(self, text: str) -> None:
-        self._image_label.setText(f"  {text}  ")
 
     def current_mode(self) -> str:
         return "edit" if self._mode_btn.isChecked() else "view"

@@ -60,6 +60,8 @@ class MainWindow(QMainWindow):
         layout.setSpacing(0)
         layout.addWidget(main_splitter)
 
+        self._image_counter = ""
+
         # Status bar
         self.statusBar().showMessage("Edit Mode  |  (—, —)")
 
@@ -169,12 +171,9 @@ class MainWindow(QMainWindow):
         self._object_list.set_bboxes(img.bboxes, class_names)
         self._image_list.select_image(self._nav.image_index)
 
-        # Fit image and update toolbar label
         self._canvas_view.fit_to_scene()
         total = len(self._nav.dataset.images) if self._nav.dataset else 0
-        self._toolbar.set_image_label(
-            f"{img.name}  ({self._nav.image_index + 1}/{total})"
-        )
+        self._image_counter = f"{self._nav.image_index + 1}/{total}"
 
         self._update_status_mode()
 
@@ -193,7 +192,8 @@ class MainWindow(QMainWindow):
             x = max(0, min(w - 1, int(scene_pos.x())))
             y = max(0, min(h - 1, int(scene_pos.y())))
             mode = "Edit" if self._toolbar.current_mode() == "edit" else "View"
-            self.statusBar().showMessage(f"{mode} Mode  |  ({x}, {y})")
+            counter = f"  |  {self._image_counter}" if self._image_counter else ""
+            self.statusBar().showMessage(f"{mode} Mode  |  ({x}, {y}){counter}")
         else:
             self._update_status_mode()
 
@@ -208,4 +208,5 @@ class MainWindow(QMainWindow):
 
     def _update_status_mode(self) -> None:
         mode = "Edit" if self._toolbar.current_mode() == "edit" else "View"
-        self.statusBar().showMessage(f"{mode} Mode  |  (—, —)")
+        counter = f"  |  {self._image_counter}" if self._image_counter else ""
+        self.statusBar().showMessage(f"{mode} Mode  |  (—, —){counter}")

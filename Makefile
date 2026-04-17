@@ -10,7 +10,7 @@ setup:
 	$(PIP) install -r requirements.txt
 
 run:
-	$(PYTHON) -m yolo_labeler
+	$(PYTHON) -m yolo_labeler $(DATASET)
 
 lint:
 	$(VENV)/bin/ruff check yolo_labeler/

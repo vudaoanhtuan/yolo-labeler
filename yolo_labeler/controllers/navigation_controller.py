@@ -59,6 +59,17 @@ class NavigationController(QObject):
 
         self.image_changed.emit(img, pixmap)
 
+    def reload(self) -> None:
+        """Reset all label state and reload the current image."""
+        if not self._dataset:
+            return
+        for img in self._dataset.images:
+            img.labels_loaded = False
+            img.modified = False
+            img.bboxes = []
+        if self._image_index >= 0:
+            self.go_to(self._image_index)
+
     def go_next(self) -> None:
         if self._dataset and self._image_index < len(self._dataset.images) - 1:
             self.go_to(self._image_index + 1)

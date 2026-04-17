@@ -11,6 +11,7 @@ class ToolBar(QToolBar):
     """Top toolbar: open, mode toggle, zoom, fit, image navigation."""
 
     open_requested = pyqtSignal()
+    reload_requested = pyqtSignal()
     mode_changed = pyqtSignal(str)       # "edit" or "view"
     zoom_in_requested = pyqtSignal()
     zoom_out_requested = pyqtSignal()
@@ -27,6 +28,11 @@ class ToolBar(QToolBar):
         self._open_btn.setToolTip("Open dataset directory (Ctrl+O)")
         self._open_btn.clicked.connect(self.open_requested)
         self.addWidget(self._open_btn)
+
+        self._reload_btn = QPushButton("Reload")
+        self._reload_btn.setToolTip("Reload label data from disk")
+        self._reload_btn.clicked.connect(self.reload_requested)
+        self.addWidget(self._reload_btn)
 
         self.addSeparator()
 

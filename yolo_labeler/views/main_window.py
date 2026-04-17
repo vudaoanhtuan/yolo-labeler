@@ -73,6 +73,7 @@ class MainWindow(QMainWindow):
     def _wire_signals(self) -> None:
         # Toolbar → actions
         self._toolbar.open_requested.connect(self._on_open)
+        self._toolbar.reload_requested.connect(self._on_reload)
         self._toolbar.mode_changed.connect(self._on_mode_changed)
         self._toolbar.zoom_in_requested.connect(self._canvas_view.zoom_in)
         self._toolbar.zoom_out_requested.connect(self._canvas_view.zoom_out)
@@ -141,6 +142,10 @@ class MainWindow(QMainWindow):
         if path:
             from pathlib import Path
             self._nav.open_dataset(Path(path))
+
+    def _on_reload(self) -> None:
+        self._nav.reload()
+        self._image_list.refresh_indicators()
 
     def _on_dataset_loaded(self, dataset: Dataset) -> None:
         self._annotation.set_dataset(dataset)

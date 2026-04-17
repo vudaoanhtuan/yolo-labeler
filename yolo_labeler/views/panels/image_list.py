@@ -47,14 +47,25 @@ class ImageListPanel(QWidget):
         self._list.blockSignals(False)
 
     _VIEWED_BG = QColor(230, 230, 230)
+    _COLOR_NO_LABEL = QColor(160, 160, 160) # grey
+    _COLOR_HAS_LABEL = QColor(255, 200, 0) # yellow
+    _COLOR_MODIFIED = QColor(60, 180, 75) # green
 
     def _make_item(self, img: ImageItem) -> QListWidgetItem:
         item = QListWidgetItem(img.name)
-        if img.label_path.exists():
-            px = QPixmap(8, 8)
-            px.fill(QColor(60, 180, 75))  # green dot
-            item.setIcon(QIcon(px))
+        item.setIcon(self._indicator_icon(img))
         return item
+
+    def _indicator_icon(self, img: ImageItem) -> QIcon:
+        if img.modified:
+            color = self._COLOR_MODIFIED
+        elif img.label_path.exists():
+            color = self._COLOR_HAS_LABEL
+        else:
+            color = self._COLOR_NO_LABEL
+        px = QPixmap(8, 8)
+        px.fill(color)
+        return QIcon(px)
 
     def _apply_viewed(self, index: int) -> None:
         item = self._list.item(index)
@@ -71,19 +82,14 @@ class ImageListPanel(QWidget):
             self._apply_viewed(index)
 
     def refresh_indicators(self) -> None:
-        """Re-check label file existence and update green dot icons."""
+        """Re-check label state and update indicator icons."""
         if not self._dataset:
             return
         for i, img in enumerate(self._dataset.images):
             item = self._list.item(i)
             if item is None:
                 continue
-            if img.label_path.exists():
-                px = QPixmap(8, 8)
-                px.fill(QColor(60, 180, 75))
-                item.setIcon(QIcon(px))
-            else:
-                item.setIcon(QIcon())  # clear icon
+            item.setIcon(self._indicator_icon(img))
 
     def _on_row_changed(self, row: int) -> None:
         if row >= 0:

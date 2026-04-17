@@ -151,6 +151,7 @@ class AnnotationController(QObject):
             self._img_width,
             self._img_height,
         )
+        self._current_image.modified = True
         self.labels_saved.emit()
 
     def _refresh_scene(self) -> None:

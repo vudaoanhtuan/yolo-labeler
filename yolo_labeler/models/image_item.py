@@ -10,6 +10,7 @@ class ImageItem:
     label_path: Path
     bboxes: list[BoundingBox] = field(default_factory=list)
     labels_loaded: bool = field(default=False, repr=False)
+    modified: bool = field(default=False, repr=False)
 
     @property
     def name(self) -> str:

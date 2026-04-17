@@ -109,6 +109,7 @@ class AnnotationController(QObject):
         """Sync all moved items' pixel positions back to the model, then save."""
         for item in self._scene.bbox_items:
             item.sync_bbox_from_pos()
+        self.bboxes_updated.emit()
         self._auto_save()
 
     def delete_selected(self) -> None:

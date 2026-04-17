@@ -28,6 +28,7 @@ class BBoxItem(QGraphicsRectItem):
         self.color = color
         self.class_name = class_name
         self.index = index
+        self.show_label = True
 
         self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable, False)
         self.setAcceptHoverEvents(False)
@@ -58,6 +59,9 @@ class BBoxItem(QGraphicsRectItem):
         painter.setBrush(QBrush(fillColor))
         painter.setPen(pen)
         painter.drawRect(self.rect())
+
+        if not self.show_label:
+            return
 
         label = self.class_name
         font = QFont("Sans", 10)

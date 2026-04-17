@@ -1,5 +1,6 @@
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QLabel,
     QPushButton,
     QSizePolicy,
@@ -18,6 +19,7 @@ class ToolBar(QToolBar):
     fit_requested = pyqtSignal()
     prev_image = pyqtSignal()
     next_image = pyqtSignal()
+    show_labels_changed = pyqtSignal(bool)
 
     def __init__(self) -> None:
         super().__init__("Main Toolbar")
@@ -76,6 +78,14 @@ class ToolBar(QToolBar):
         self._next_btn.setToolTip("Next image (D / Right arrow)")
         self._next_btn.clicked.connect(self.next_image)
         self.addWidget(self._next_btn)
+
+        self.addSeparator()
+
+        self._show_labels_cb = QCheckBox("Show Labels")
+        self._show_labels_cb.setChecked(True)
+        self._show_labels_cb.setToolTip("Show/hide object name above bounding boxes")
+        self._show_labels_cb.toggled.connect(self.show_labels_changed)
+        self.addWidget(self._show_labels_cb)
 
         # Right spacer
         spacer = QLabel()

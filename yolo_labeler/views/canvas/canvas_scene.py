@@ -43,6 +43,7 @@ class CanvasScene(QGraphicsScene):
         self._rubber_band: QGraphicsRectItem | None = None
         self._class_names: list[str] = ["object"]
 
+        self._show_labels = True
         self._interaction_item: BBoxItem | None = None
         self._interaction_mode: str | None = None
         self._interaction_start_scene: QPointF | None = None
@@ -70,6 +71,12 @@ class CanvasScene(QGraphicsScene):
             self.addItem(item)
             self._bbox_items.append(item)
 
+    def set_show_labels(self, show: bool) -> None:
+        self._show_labels = show
+        for item in self._bbox_items:
+            item.show_label = show
+        self.update()
+
     def set_draw_mode(self, enabled: bool) -> None:
         self._draw_mode = enabled
 
@@ -82,6 +89,7 @@ class CanvasScene(QGraphicsScene):
         color = color_registry.get_color(bbox.class_index)
         class_name = self._class_names[bbox.class_index] if bbox.class_index < len(self._class_names) else str(bbox.class_index)
         item = BBoxItem(bbox, color, class_name, index)
+        item.show_label = self._show_labels
         self.addItem(item)
         self._bbox_items.append(item)
         return item

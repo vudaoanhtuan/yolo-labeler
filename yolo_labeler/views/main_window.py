@@ -88,6 +88,7 @@ class MainWindow(QMainWindow):
         self._toolbar.open_requested.connect(self._on_open)
         self._toolbar.reload_requested.connect(self._on_reload)
         self._toolbar.mode_changed.connect(self._on_mode_changed)
+        self._toolbar.show_labels_changed.connect(self._scene.set_show_labels)
         self._toolbar.zoom_in_requested.connect(self._canvas_view.zoom_in)
         self._toolbar.zoom_out_requested.connect(self._canvas_view.zoom_out)
         self._toolbar.fit_requested.connect(self._canvas_view.fit_to_scene)

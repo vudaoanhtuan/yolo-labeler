@@ -95,7 +95,34 @@ class CanvasScene(QGraphicsScene):
         self.clearSelection()
         if 0 <= index < len(self._bbox_items):
             self._bbox_items[index].setSelected(True)
-            
+
+    def select_next_bbox(self) -> None:
+        if not self._bbox_items:
+            return
+        current = self.selected_bbox_index()
+        idx = 0 if current is None else (current + 1) % len(self._bbox_items)
+        self.clearSelection()
+        self._bbox_items[idx].setSelected(True)
+        self.bbox_selected_signal.emit(idx)
+
+    def select_prev_bbox(self) -> None:
+        if not self._bbox_items:
+            return
+        current = self.selected_bbox_index()
+        idx = len(self._bbox_items) - 1 if current is None else (current - 1) % len(self._bbox_items)
+        self.clearSelection()
+        self._bbox_items[idx].setSelected(True)
+        self.bbox_selected_signal.emit(idx)
+
+    def move_selected_bbox(self, dx: int, dy: int) -> bool:
+        index = self.selected_bbox_index()
+        if index is None:
+            return False
+        item = self._bbox_items[index]
+        item.setPos(item.pos() + QPointF(dx, dy))
+        item.sync_bbox_from_pos()
+        return True
+
     def deselect_all(self) -> None:
         """Clear selection and notify."""
         self.clearSelection()

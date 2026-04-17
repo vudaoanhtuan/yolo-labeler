@@ -127,11 +127,19 @@ class MainWindow(QMainWindow):
             QShortcut(seq, self).activated.connect(self._canvas_view.zoom_out)
         QShortcut(QKeySequence("Ctrl+0"), self).activated.connect(self._canvas_view.fit_to_scene)
 
-        # Navigation
-        QShortcut(QKeySequence(Qt.Key.Key_Left), self).activated.connect(self._nav.go_prev)
-        QShortcut(QKeySequence(Qt.Key.Key_Right), self).activated.connect(self._nav.go_next)
+        # Image navigation
         QShortcut(QKeySequence(Qt.Key.Key_A), self).activated.connect(self._nav.go_prev)
         QShortcut(QKeySequence(Qt.Key.Key_D), self).activated.connect(self._nav.go_next)
+
+        # Bbox selection cycling
+        QShortcut(QKeySequence(Qt.Key.Key_BracketLeft), self).activated.connect(self._annotation.select_prev)
+        QShortcut(QKeySequence(Qt.Key.Key_BracketRight), self).activated.connect(self._annotation.select_next)
+
+        # Bbox nudge (arrow keys)
+        QShortcut(QKeySequence(Qt.Key.Key_Left), self).activated.connect(lambda: self._annotation.move_selected(-5, 0))
+        QShortcut(QKeySequence(Qt.Key.Key_Right), self).activated.connect(lambda: self._annotation.move_selected(5, 0))
+        QShortcut(QKeySequence(Qt.Key.Key_Up), self).activated.connect(lambda: self._annotation.move_selected(0, -5))
+        QShortcut(QKeySequence(Qt.Key.Key_Down), self).activated.connect(lambda: self._annotation.move_selected(0, 5))
 
         # Annotation
         QShortcut(QKeySequence(Qt.Key.Key_W), self).activated.connect(self._annotation.enter_draw_mode)

@@ -44,6 +44,18 @@ class AnnotationController(QObject):
         self.draw_mode_changed.emit(False)
         self._scene.set_editable(enabled)
 
+    def select_next(self) -> None:
+        self._scene.select_next_bbox()
+
+    def select_prev(self) -> None:
+        self._scene.select_prev_bbox()
+
+    def move_selected(self, dx: int, dy: int) -> None:
+        if not self._annotation_mode or not self._current_image:
+            return
+        if self._scene.move_selected_bbox(dx, dy):
+            self._auto_save()
+
     def enter_draw_mode(self) -> None:
         """Enter bbox drawing mode (hotkey A)."""
         if self._annotation_mode and self._current_image:

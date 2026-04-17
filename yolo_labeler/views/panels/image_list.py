@@ -29,10 +29,12 @@ class ImageListPanel(QWidget):
         layout.addWidget(self._list)
 
         self._dataset: Dataset | None = None
+        self._viewed: set[int] = set()
 
     def set_dataset(self, dataset: Dataset) -> None:
         """Populate the list from a loaded dataset."""
         self._dataset = dataset
+        self._viewed.clear()
         self._rebuild()
 
     def _rebuild(self) -> None:
@@ -44,6 +46,8 @@ class ImageListPanel(QWidget):
                 self._list.addItem(item)
         self._list.blockSignals(False)
 
+    _VIEWED_BG = QColor(230, 230, 230)
+
     def _make_item(self, img: ImageItem) -> QListWidgetItem:
         item = QListWidgetItem(img.name)
         if img.label_path.exists():
@@ -52,11 +56,19 @@ class ImageListPanel(QWidget):
             item.setIcon(QIcon(px))
         return item
 
+    def _apply_viewed(self, index: int) -> None:
+        item = self._list.item(index)
+        if item:
+            item.setBackground(self._VIEWED_BG)
+
     def select_image(self, index: int) -> None:
         """Programmatically select a row without emitting image_selected."""
         self._list.blockSignals(True)
         self._list.setCurrentRow(index)
         self._list.blockSignals(False)
+        if index >= 0 and index not in self._viewed:
+            self._viewed.add(index)
+            self._apply_viewed(index)
 
     def refresh_indicators(self) -> None:
         """Re-check label file existence and update green dot icons."""

@@ -1,9 +1,10 @@
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPixmap
 from PyQt6.QtWidgets import (
+    QHeaderView,
     QLabel,
-    QListWidget,
-    QListWidgetItem,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -17,6 +18,11 @@ class ImageListPanel(QWidget):
 
     image_selected = pyqtSignal(int)  # index into Dataset.images
 
+    _VIEWED_BG    = QColor(230, 230, 230)
+    _COLOR_NO_LABEL = QColor(160, 160, 160)
+    _COLOR_HAS_LABEL = QColor(255, 200, 0)
+    _COLOR_MODIFIED  = QColor(60, 180, 75)
+
     def __init__(self) -> None:
         super().__init__()
         layout = QVBoxLayout(self)
@@ -24,36 +30,38 @@ class ImageListPanel(QWidget):
         layout.setSpacing(2)
         layout.addWidget(QLabel("Images:"))
 
-        self._list = QListWidget()
-        self._list.currentRowChanged.connect(self._on_row_changed)
-        layout.addWidget(self._list)
+        self._tree = QTreeWidget()
+        self._tree.setColumnCount(3)
+        self._tree.setHeaderLabels(["", "#", "Name"])
+        self._tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
+        self._tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
+        self._tree.header().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self._tree.setColumnWidth(0, 20)
+        self._tree.setColumnWidth(1, 40)
+        self._tree.setRootIsDecorated(False)
+        self._tree.currentItemChanged.connect(self._on_item_changed)
+        layout.addWidget(self._tree)
 
         self._dataset: Dataset | None = None
         self._viewed: set[int] = set()
 
     def set_dataset(self, dataset: Dataset) -> None:
-        """Populate the list from a loaded dataset."""
         self._dataset = dataset
         self._viewed.clear()
         self._rebuild()
 
     def _rebuild(self) -> None:
-        self._list.blockSignals(True)
-        self._list.clear()
+        self._tree.blockSignals(True)
+        self._tree.clear()
         if self._dataset:
-            for img in self._dataset.images:
-                item = self._make_item(img)
-                self._list.addItem(item)
-        self._list.blockSignals(False)
+            for i, img in enumerate(self._dataset.images):
+                self._tree.addTopLevelItem(self._make_item(img, i))
+        self._tree.blockSignals(False)
 
-    _VIEWED_BG = QColor(230, 230, 230)
-    _COLOR_NO_LABEL = QColor(160, 160, 160) # grey
-    _COLOR_HAS_LABEL = QColor(255, 200, 0) # yellow
-    _COLOR_MODIFIED = QColor(60, 180, 75) # green
-
-    def _make_item(self, img: ImageItem) -> QListWidgetItem:
-        item = QListWidgetItem(img.name)
-        item.setIcon(self._indicator_icon(img))
+    def _make_item(self, img: ImageItem, index: int) -> QTreeWidgetItem:
+        item = QTreeWidgetItem(["", str(index + 1), img.name])
+        item.setIcon(0, self._indicator_icon(img))
+        item.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         return item
 
     def _indicator_icon(self, img: ImageItem) -> QIcon:
@@ -68,29 +76,31 @@ class ImageListPanel(QWidget):
         return QIcon(px)
 
     def _apply_viewed(self, index: int) -> None:
-        item = self._list.item(index)
+        item = self._tree.topLevelItem(index)
         if item:
-            item.setBackground(self._VIEWED_BG)
+            for col in range(self._tree.columnCount()):
+                item.setBackground(col, self._VIEWED_BG)
 
     def select_image(self, index: int) -> None:
-        """Programmatically select a row without emitting image_selected."""
-        self._list.blockSignals(True)
-        self._list.setCurrentRow(index)
-        self._list.blockSignals(False)
+        self._tree.blockSignals(True)
+        item = self._tree.topLevelItem(index)
+        if item:
+            self._tree.setCurrentItem(item)
+        self._tree.blockSignals(False)
         if index >= 0 and index not in self._viewed:
             self._viewed.add(index)
             self._apply_viewed(index)
 
     def refresh_indicators(self) -> None:
-        """Re-check label state and update indicator icons."""
         if not self._dataset:
             return
         for i, img in enumerate(self._dataset.images):
-            item = self._list.item(i)
-            if item is None:
-                continue
-            item.setIcon(self._indicator_icon(img))
+            item = self._tree.topLevelItem(i)
+            if item:
+                item.setIcon(0, self._indicator_icon(img))
 
-    def _on_row_changed(self, row: int) -> None:
-        if row >= 0:
-            self.image_selected.emit(row)
+    def _on_item_changed(self, current: QTreeWidgetItem | None, _previous) -> None:
+        if current:
+            row = self._tree.indexOfTopLevelItem(current)
+            if row >= 0:
+                self.image_selected.emit(row)

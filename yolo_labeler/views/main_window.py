@@ -140,10 +140,10 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence(Qt.Key.Key_BracketRight), self).activated.connect(self._annotation.select_next)
 
         # Bbox nudge (arrow keys)
-        QShortcut(QKeySequence(Qt.Key.Key_Left), self).activated.connect(lambda: self._annotation.move_selected(-5, 0))
-        QShortcut(QKeySequence(Qt.Key.Key_Right), self).activated.connect(lambda: self._annotation.move_selected(5, 0))
-        QShortcut(QKeySequence(Qt.Key.Key_Up), self).activated.connect(lambda: self._annotation.move_selected(0, -5))
-        QShortcut(QKeySequence(Qt.Key.Key_Down), self).activated.connect(lambda: self._annotation.move_selected(0, 5))
+        QShortcut(QKeySequence(Qt.Key.Key_Left), self).activated.connect(lambda: self._annotation.move_selected(-1, 0))
+        QShortcut(QKeySequence(Qt.Key.Key_Right), self).activated.connect(lambda: self._annotation.move_selected(1, 0))
+        QShortcut(QKeySequence(Qt.Key.Key_Up), self).activated.connect(lambda: self._annotation.move_selected(0, -1))
+        QShortcut(QKeySequence(Qt.Key.Key_Down), self).activated.connect(lambda: self._annotation.move_selected(0, 1))
 
         # Annotation
         QShortcut(QKeySequence(Qt.Key.Key_W), self).activated.connect(self._annotation.enter_draw_mode)

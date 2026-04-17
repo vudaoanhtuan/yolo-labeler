@@ -61,7 +61,11 @@ class MainWindow(QMainWindow):
         layout.setSpacing(0)
         layout.addWidget(main_splitter)
 
-        # Status bar — three fixed-width permanent labels
+        # Status bar — path label on the left, fixed-width labels on the right
+        self._status_path = QLabel("")
+        self._status_path.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.statusBar().addWidget(self._status_path)
+
         self._status_mode = QLabel("Edit Mode")
         self._status_mode.setFixedWidth(80)
         self._status_coords = QLabel("(—, —)")
@@ -166,6 +170,7 @@ class MainWindow(QMainWindow):
         self._annotation.set_dataset(dataset)
         self._image_list.set_dataset(dataset)
         self.setWindowTitle(f"YOLO Labeler — {dataset.root_dir.name}")
+        self._status_path.setText(str(dataset.root_dir))
 
     def _on_image_changed(self, img: ImageItem, pixmap: QPixmap) -> None:
         # Notify annotation controller so it stores image dimensions

@@ -42,6 +42,7 @@ class CanvasScene(QGraphicsScene):
         self._class_names = class_names
 
         self._pixmap_item = self.addPixmap(pixmap)
+        self._pixmap_item.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
         self._pixmap_item.setZValue(-1)
         self.setSceneRect(QRectF(pixmap.rect().toRectF()))
 

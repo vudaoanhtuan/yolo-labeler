@@ -241,11 +241,11 @@ class CanvasScene(QGraphicsScene):
             else:
                 self._interaction_start_rect = QRectF(item.rect())
             self.bbox_selected_signal.emit(item.index)
+            event.accept()
         else:
             self.clearSelection()
             self.bbox_selected_signal.emit(-1)
-
-        event.accept()
+            event.ignore()
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._drawing and self._draw_start and self._rubber_band:
@@ -255,7 +255,7 @@ class CanvasScene(QGraphicsScene):
 
         if self._interaction_item is not None:
             self._update_interaction(event.scenePos())
-        elif not self._draw_mode:
+        elif not self._draw_mode and not (event.buttons() & Qt.MouseButton.LeftButton):
             self._update_hover_cursor(event.scenePos())
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:

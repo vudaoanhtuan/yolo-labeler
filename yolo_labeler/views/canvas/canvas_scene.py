@@ -1,3 +1,4 @@
+from PyQt6 import sip
 from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QPen, QPixmap
 from PyQt6.QtWidgets import (
@@ -54,7 +55,14 @@ class CanvasScene(QGraphicsScene):
     def bbox_items(self) -> list[BBoxItem]:
         return self._bbox_items
 
+    @property
+    def is_interacting(self) -> bool:
+        return self._drawing or self._interaction_item is not None
+
     def set_image(self, image_item: ImageItem, pixmap: QPixmap, class_names: list[str]) -> None:
+        self._rubber_band = None
+        self._drawing = False
+        self._draw_start = None
         self.clear()
         self._bbox_items.clear()
         self._class_names = class_names
@@ -249,6 +257,11 @@ class CanvasScene(QGraphicsScene):
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._drawing and self._draw_start and self._rubber_band:
+            if sip.isdeleted(self._rubber_band):
+                self._rubber_band = None
+                self._drawing = False
+                self._draw_start = None
+                return
             rect = QRectF(self._draw_start, event.scenePos()).normalized()
             self._rubber_band.setRect(rect)
             return

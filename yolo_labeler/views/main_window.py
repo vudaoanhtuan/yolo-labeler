@@ -92,15 +92,15 @@ class MainWindow(QMainWindow):
         self._toolbar.zoom_in_requested.connect(self._canvas_view.zoom_in)
         self._toolbar.zoom_out_requested.connect(self._canvas_view.zoom_out)
         self._toolbar.fit_requested.connect(self._canvas_view.fit_to_scene)
-        self._toolbar.prev_image.connect(self._nav.go_prev)
-        self._toolbar.next_image.connect(self._nav.go_next)
+        self._toolbar.prev_image.connect(self._go_prev)
+        self._toolbar.next_image.connect(self._go_next)
 
         # Navigation → UI
         self._nav.dataset_loaded.connect(self._on_dataset_loaded)
         self._nav.image_changed.connect(self._on_image_changed)
 
         # Image list → navigation
-        self._image_list.image_selected.connect(self._nav.go_to)
+        self._image_list.image_selected.connect(self._go_to)
 
         # Annotation → UI
         self._annotation.bboxes_updated.connect(self._refresh_object_list)
@@ -133,8 +133,8 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+0"), self).activated.connect(self._canvas_view.fit_to_scene)
 
         # Image navigation
-        QShortcut(QKeySequence(Qt.Key.Key_A), self).activated.connect(self._nav.go_prev)
-        QShortcut(QKeySequence(Qt.Key.Key_D), self).activated.connect(self._nav.go_next)
+        QShortcut(QKeySequence(Qt.Key.Key_A), self).activated.connect(self._go_prev)
+        QShortcut(QKeySequence(Qt.Key.Key_D), self).activated.connect(self._go_next)
 
         # Bbox selection cycling
         QShortcut(QKeySequence(Qt.Key.Key_BracketLeft), self).activated.connect(self._annotation.select_prev)
@@ -154,6 +154,20 @@ class MainWindow(QMainWindow):
 
         # Reload
         QShortcut(QKeySequence("Ctrl+R"), self).activated.connect(self._on_reload)
+
+    # --- Navigation (guarded) ---
+
+    def _go_prev(self) -> None:
+        if not self._scene.is_interacting:
+            self._nav.go_prev()
+
+    def _go_next(self) -> None:
+        if not self._scene.is_interacting:
+            self._nav.go_next()
+
+    def _go_to(self, index: int) -> None:
+        if not self._scene.is_interacting:
+            self._nav.go_to(index)
 
     # --- Slots ---
 

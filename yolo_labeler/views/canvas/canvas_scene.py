@@ -270,12 +270,14 @@ class CanvasScene(QGraphicsScene):
             return
 
         if self._interaction_item is not None and event.button() == Qt.MouseButton.LeftButton:
-            self._interaction_item.sync_bbox_from_pos()
+            item = self._interaction_item
+            item.sync_bbox_from_pos()
             self._interaction_item = None
             self._interaction_mode = None
             self._interaction_start_scene = None
             self._interaction_start_rect = None
             self._interaction_start_pos = None
+            item.setSelected(True)
             self.bbox_moved_signal.emit()
             return
 
